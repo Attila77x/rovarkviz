@@ -1,0 +1,559 @@
+﻿<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐞 Rovarkvíz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#7ed957; --bg2:#38b6ff;
+  --card:#ffffff; --ink:#2d3142;
+  --good:#4caf50; --bad:#ef5350;
+  --accent:#ff9f1c; --purple:#9b5de5;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:'Baloo 2', cursive;
+  min-height:100vh;
+  background:linear-gradient(160deg,var(--bg2) 0%, var(--bg1) 100%);
+  display:flex; align-items:center; justify-content:center;
+  color:var(--ink); padding:16px;
+}
+.card{
+  background:var(--card);
+  border-radius:28px;
+  box-shadow:0 12px 40px rgba(0,0,0,.25);
+  width:100%; max-width:560px;
+  padding:28px;
+  text-align:center;
+  position:relative;
+  animation:pop .4s ease;
+}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+h1{font-size:2.2rem; font-weight:800;}
+.sub{font-size:1.1rem; margin:10px 0 24px; color:#555;}
+.bigbtn{
+  display:block; width:100%;
+  font-family:inherit; font-size:1.3rem; font-weight:700;
+  padding:18px; margin:12px 0;
+  border:none; border-radius:18px;
+  cursor:pointer; color:#fff;
+  transition:transform .15s, box-shadow .15s;
+  box-shadow:0 5px 0 rgba(0,0,0,.18);
+}
+.bigbtn:hover{transform:translateY(-3px);}
+.bigbtn:active{transform:translateY(1px); box-shadow:0 2px 0 rgba(0,0,0,.18);}
+.btn-world{background:linear-gradient(135deg,#38b6ff,#9b5de5);}
+.btn-hu{background:linear-gradient(135deg,#e63946,#2a9d8f);}
+.progress{
+  display:flex; gap:6px; margin-bottom:16px;
+}
+.progress div{
+  flex:1; height:10px; border-radius:6px; background:#e0e0e0;
+  transition:background .3s;
+}
+.progress div.done-good{background:var(--good);}
+.progress div.done-bad{background:var(--bad);}
+.progress div.current{background:var(--accent);}
+.qnum{font-size:.95rem; color:#888; font-weight:700; margin-bottom:6px;}
+.imgbox{
+  width:100%; height:300px;
+  border-radius:20px; overflow:hidden;
+  background:linear-gradient(135deg,#eef6ec,#e3f0f7);
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:18px;
+  position:relative;
+}
+.imgbox img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain;}
+.spinner{
+  width:48px; height:48px; border-radius:50%;
+  border:5px solid #ddd; border-top-color:var(--accent);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+@media(max-width:480px){.answers{grid-template-columns:1fr;} .imgbox{height:220px;}}
+.ans{
+  font-family:inherit; font-size:1.05rem; font-weight:700;
+  padding:14px 10px; border:3px solid #e0e0e0; border-radius:16px;
+  background:#fafafa; color:var(--ink); cursor:pointer;
+  transition:all .15s;
+}
+.ans:hover:not(:disabled){border-color:var(--accent); background:#fff7ec; transform:scale(1.03);}
+.ans:disabled{cursor:default;}
+.ans.correct{background:var(--good); border-color:var(--good); color:#fff; animation:bounce .5s;}
+.ans.wrong{background:var(--bad); border-color:var(--bad); color:#fff; animation:shake .4s;}
+.ans.faded{opacity:.45;}
+@keyframes bounce{0%,100%{transform:scale(1)}40%{transform:scale(1.12)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.feedback{
+  margin-top:16px; padding:16px; border-radius:16px;
+  font-size:1.05rem; text-align:left; animation:pop .35s ease;
+}
+.feedback.good{background:#e8f5e9; border:2px solid var(--good);}
+.feedback.bad{background:#ffebee; border:2px solid var(--bad);}
+.feedback .fb-title{font-weight:800; font-size:1.2rem; margin-bottom:6px;}
+.feedback .latin{font-style:italic; color:#777; font-size:.9rem;}
+.nextbtn{
+  margin-top:14px; font-family:inherit; font-size:1.15rem; font-weight:700;
+  padding:12px 32px; border:none; border-radius:14px;
+  background:var(--accent); color:#fff; cursor:pointer;
+  box-shadow:0 4px 0 rgba(0,0,0,.15);
+}
+.nextbtn:hover{transform:translateY(-2px);}
+.result-emoji{font-size:4.5rem; margin:10px 0;}
+.score{font-size:3rem; font-weight:800; color:var(--accent);}
+.hidden{display:none !important;}
+#confetti{position:fixed; inset:0; pointer-events:none; z-index:99;}
+.bug{
+  position:fixed; pointer-events:none; z-index:0;
+  opacity:.35; user-select:none;
+  animation:float linear infinite;
+  filter:drop-shadow(0 4px 6px rgba(0,0,0,.15));
+}
+@keyframes float{
+  0%{transform:translateY(0) rotate(-8deg);}
+  50%{transform:translateY(-30px) rotate(8deg);}
+  100%{transform:translateY(0) rotate(-8deg);}
+}
+.card{z-index:1;}
+.soundnote{font-size:.85rem; color:#999; margin-top:8px;}
+.mute{
+  position:absolute; top:14px; right:16px;
+  background:none; border:none; font-size:1.5rem; cursor:pointer;
+}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<div class="card" id="startCard">
+  <h1>🐞 Rovarkvíz 🦋</h1>
+  <p class="sub">Ismerd fel a rovarokat (és néha a pókokat)!<br>10 kérdés – egyre nehezebb! 💪</p>
+  <button class="bigbtn btn-world" onclick="startGame('world')">🌍 A világ rovarjai</button>
+  <button class="bigbtn btn-hu" onclick="startGame('hu')">🇭🇺 Magyarországi rovarok</button>
+</div>
+
+<div class="card hidden" id="quizCard">
+  <button class="mute" id="muteBtn" onclick="toggleMute()">🔊</button>
+  <div class="progress" id="progress"></div>
+  <div class="qnum" id="qnum"></div>
+  <h2 style="margin-bottom:14px;">Melyik rovar ez? 🔍</h2>
+  <div class="imgbox" id="imgbox"><div class="spinner"></div></div>
+  <div class="answers" id="answers"></div>
+  <div id="feedback"></div>
+</div>
+
+<div class="card hidden" id="endCard">
+  <div class="result-emoji" id="endEmoji"></div>
+  <h1 id="endTitle"></h1>
+  <div class="score" id="endScore"></div>
+  <p class="sub" id="endMsg"></p>
+  <button class="bigbtn btn-world" onclick="location.reload()">🔄 Új játék</button>
+</div>
+
+<script>
+/* ============ ROVAR ADATBÁZIS ============
+   diff: 1=könnyű 2=közepes 3=nehéz
+   hu: előfordul-e Magyarországon
+   fam: rendszertani család (azonos családból nem kerülnek egymás mellé válaszok)
+   wiki: magyar Wikipédia cikkcím (ha eltér a névtől)
+   sound: szintetizált hang azonosító (csak néhány fajnak)
+*/
+const INSECTS = [
+// ---- KÖNNYŰ (1) ----
+{n:"Hétpettyes katicabogár", l:"Coccinella septempunctata", fam:"Coccinellidae", diff:1, hu:true, fact:"A katica nem csak szerencsét hoz: egyetlen katica akár 5000 levéltetvet is megeszik élete során!"},
+{n:"Házi méh", l:"Apis mellifera", fam:"Apidae", diff:1, hu:true, sound:"bee", fact:"Egy kanál mézért 12 méhnek egész életében dolgoznia kell. Tánccal mondják el egymásnak, merre vannak a virágok!"},
+{n:"Házi légy", l:"Musca domestica", fam:"Muscidae", diff:1, hu:true, fact:"A légy a lábával kóstolja meg az ételt – a lábain vannak az ízlelőszervei!"},
+{n:"Dalos szúnyog", l:"Culex pipiens", fam:"Culicidae", diff:1, hu:true, sound:"mosquito", fact:"Csak a nőstény szúnyog csíp! A hímek virágnektárt isznak, és a szárnyuk rezgésével 'énekelnek' a nőstényeknek."},
+{n:"Káposztalepke", l:"Pieris brassicae", fam:"Pieridae", diff:1, hu:true, fact:"A lepkék a lábukkal érzik az ízeket – így döntik el, melyik levélre rakjanak petét."},
+{n:"Vörös erdei hangya", l:"Formica rufa", fam:"Formicidae", diff:1, hu:true, fact:"Egy hangyaboly akár egymillió hangyának is otthont adhat, és a hangyák a saját testsúlyuk 50-szeresét is elbírják!"},
+{n:"Mezei tücsök", l:"Gryllus campestris", fam:"Gryllidae", diff:1, hu:true, sound:"cricket", fact:"A tücsök a szárnyai összedörzsölésével ciripel, és a térdén van a füle!"},
+{n:"Német darázs", l:"Vespula germanica", fam:"Vespidae", diff:1, hu:true, sound:"wasp", fact:"A darazsak papírból építik a fészküket: fát rágnak össze nyállal, mint egy igazi papírgyár!"},
+{n:"Májusi cserebogár", l:"Melolontha melolontha", fam:"Scarabaeidae", diff:1, hu:true, fact:"A cserebogár 3-4 évig él a föld alatt pajorként, és csak néhány hétig repked felnőttként!"},
+{n:"Óriás szitakötő", l:"Anax imperator", fam:"Aeshnidae", diff:1, hu:true, fact:"A szitakötő a világ egyik legjobb vadásza: 95%-os sikerrel kapja el a zsákmányát a levegőben!"},
+{n:"Koronás keresztespók", l:"Araneus diadematus", fam:"Araneidae", diff:1, hu:true, fact:"A keresztespók minden este megeszi a régi hálóját, és újat sző – a pókselyem erősebb, mint az acél!"},
+{n:"Zöld lombszöcske", l:"Tettigonia viridissima", fam:"Tettigoniidae", diff:1, hu:true, fact:"A szöcske a testhossza 20-szorosát is képes átugrani – mintha egy gyerek átugrana egy uszodát!"},
+{n:"Nappali pávaszem", l:"Aglais io", fam:"Nymphalidae", diff:1, hu:true, wiki:"Nappali pávaszem", fact:"A szárnyán lévő 'szemek' a madarakat ijesztik el – úgy néz ki tőlük, mint egy bagoly arca!"},
+{n:"Erdei vöröshangya helyett: Hőscincér", skip:true},
+{n:"Monarka lepke", l:"Danaus plexippus", fam:"Nymphalidae", diff:1, hu:false, wiki:"Pompás királylepke", fact:"A monarka lepkék 4000 km-t vándorolnak Kanadából Mexikóba – pedig egy lepke csak pár grammot nyom!"},
+{n:"Mezei poloska helyett: skip", skip:true},
+{n:"Verőköltő bodobács", l:"Pyrrhocoris apterus", fam:"Pyrrhocoridae", diff:1, hu:true, fact:"Tavasszal százasával sütkéreznek a fák tövében – sokan 'tűzbogárnak' hívják a piros-fekete mintája miatt."},
+{n:"Selyemlepke helyett: skip", skip:true},
+
+// ---- KÖZEPES (2) ----
+{n:"Nagy szarvasbogár", l:"Lucanus cervus", fam:"Lucanidae", diff:2, hu:true, fact:"Európa legnagyobb bogara! A hímek hatalmas 'agancsaikkal' birkóznak, mint az igazi szarvasok."},
+{n:"Imádkozó sáska", l:"Mantis religiosa", fam:"Mantidae", diff:2, hu:true, wiki:"Ájtatos manó", fact:"Az egyetlen rovar, amelyik hátra tudja fordítani a fejét! Imára kulcsolt lábaival villámgyorsan vadászik."},
+{n:"Orrszarvúbogár", l:"Oryctes nasicornis", fam:"Dynastidae", diff:2, hu:true, wiki:"Orrszarvúbogár", fact:"Testméretéhez képest a világ egyik legerősebb állata: a saját súlya 850-szeresét is elbírja!"},
+{n:"Lótücsök", l:"Gryllotalpa gryllotalpa", fam:"Gryllotalpidae", diff:2, hu:true, sound:"molecricket", fact:"Ásólábaival úgy ás a föld alatt, mint egy vakond – a kertészek réme, de a madarak csemegéje!"},
+{n:"Nagy szentjánosbogár", l:"Lampyris noctiluca", fam:"Lampyridae", diff:2, hu:true, fact:"A potrohában lévő anyag szinte 100%-os hatásfokkal alakítja át az energiát fénnyé – jobb, mint bármelyik lámpa!"},
+{n:"Óriás énekeskabóca", l:"Lyristes plebejus", fam:"Cicadidae", diff:2, hu:true, sound:"cicada", fact:"A kabóca hangja akár 100 decibel is lehet – olyan hangos, mint egy fűnyíró! A hasán lévő 'dobokkal' szól."},
+{n:"Hőscincér", l:"Cerambyx cerdo", fam:"Cerambycidae", diff:2, hu:true, fact:"A csápja hosszabb lehet, mint az egész teste! A lárvája évekig rágja a tölgyfa belsejét."},
+{n:"Aranyos bábrabló", l:"Calosoma sycophanta", fam:"Carabidae", diff:2, hu:true, fact:"Ez a csillogó zöld-arany bogár felmászik a fákra, és hernyókra vadászik – az erdő rendőre!"},
+{n:"Óriás csíkbogár", l:"Dytiscus marginalis", fam:"Dytiscidae", diff:2, hu:true, fact:"Búvárfelszerelése is van: levegőbuborékot visz magával a víz alá a szárnyai alatt!"},
+{n:"Darázspók", l:"Argiope bruennichi", fam:"Araneidae", diff:2, hu:true, fact:"Csíkos, mint a darázs, de ártalmatlan pók! A hálójába cikkcakk mintát sző, ez a 'névjegye'."},
+{n:"Kardoslepke", l:"Iphiclides podalirius", fam:"Papilionidae", diff:2, hu:true, fact:"A szárnyán lévő 'farkincák' egy második fejet utánoznak – ha a madár odakap, a lepke még elrepülhet!"},
+{n:"Halálfejes lepke", l:"Acherontia atropos", fam:"Sphingidae", diff:2, hu:true, fact:"A hátán koponyaminta van, és cincogni tud! Beoson a méhkasokba, és mézet lop."},
+{n:"Szent szkarabeusz", l:"Scarabaeus sacer", fam:"Scarabaeidae", diff:2, hu:false, fact:"Az ókori egyiptomiak szentként tisztelték. Trágyagolyókat görget, amik nagyobbak nála – és csillagok alapján tájékozódik!"},
+{n:"Atlaszlepke", l:"Attacus atlas", fam:"Saturniidae", diff:2, hu:false, fact:"A világ egyik legnagyobb lepkéje: a szárnya akár 30 cm! Felnőttként nem tud enni, csak néhány napig él."},
+{n:"Kék morfólepke", l:"Morpho peleides", fam:"Nymphalidae", diff:2, hu:false, wiki:"Morpho peleides", fact:"A szárnya valójában nem kék! Apró pikkelyek törik meg a fényt, ettől ragyog ilyen csodásan."},
+{n:"Vándorsáska", l:"Locusta migratoria", fam:"Acrididae", diff:2, hu:false, fact:"Egy sáskaraj akár több milliárd rovarból állhat, és egy nap alatt annyit eszik, mint 35 000 ember!"},
+{n:"Levélvágó hangya", l:"Atta cephalotes", fam:"Formicidae", diff:2, hu:false, fact:"Nem megeszi a leveleket, hanem gombát termeszt rajtuk a föld alatt – ők a világ első gazdálkodói!"},
+{n:"Ázsiai óriásdarázs", l:"Vespa mandarinia", fam:"Vespidae", diff:2, hu:false, fact:"A világ legnagyobb darazsa, akkora mint a hüvelykujjad! A japán méhek úgy védekeznek ellene, hogy 'megfőzik' – körbeveszik és felmelegítik."},
+{n:"Herkulesbogár", l:"Dynastes hercules", fam:"Dynastidae", diff:2, hu:false, fact:"A világ leghosszabb bogara a szarvával együtt: akár 17 cm! A szarva színe a páratartalomtól változik."},
+{n:"Aranyos rózsabogár", l:"Cetonia aurata", fam:"Cetoniidae", diff:2, hu:true, fact:"Úgy csillog, mint egy ékszer! Más bogarakkal ellentétben csukott szárnyfedőkkel is tud repülni."},
+{n:"Szarvasbogár helyett skip", skip:true},
+
+// ---- NEHÉZ (3) ----
+{n:"Fűrészlábú szöcske", l:"Saga pedo", fam:"Tettigoniidae", diff:3, hu:true, fact:"Európa legnagyobb rovara, akár 12 cm! Csak nőstények léteznek belőle – apa nélkül születnek a kicsik."},
+{n:"Havasi cincér", l:"Rosalia alpina", fam:"Cerambycidae", diff:3, hu:true, fact:"Gyönyörű kék-fekete mintája miatt Európa egyik legszebb bogarának tartják. Öreg bükkfákban fejlődik, szigorúan védett!"},
+{n:"Magyar futrinka", l:"Carabus hungaricus", fam:"Carabidae", diff:3, hu:true, fact:"Nevét hazánkról kapta! Éjszakai vadász, aki nem tud repülni – ezért minden fűcsomó alatt otthon van."},
+{n:"Remetebogár", l:"Osmoderma eremita", fam:"Scarabaeidae", diff:3, hu:true, fact:"Öreg, odvas fákban él 'remeteként', és barackillatot áraszt! Európa-szerte védett ritkaság."},
+{n:"Skarlátbogár", l:"Cucujus cinnaberinus", fam:"Cucujidae", diff:3, hu:true, fact:"Lapos teste tökéletes a kéreg alatti élethez – olyan vékony, mint két egymásra tett papírlap!"},
+{n:"Bikapók", l:"Eresus kollari", fam:"Eresidae", diff:3, hu:true, fact:"A hím háta piros, négy fekete pöttyel – mint egy szupermini katicabogár! Hazánk egyik legszebb védett pókja."},
+{n:"Sisakos sáska", l:"Acrida ungarica", fam:"Acrididae", diff:3, hu:true, fact:"A feje hosszú és hegyes, mint egy sisak! Latin nevében ott van 'ungarica' – Magyarországról írták le először."},
+{n:"Pokoli cselőpók", l:"Geolycosa vultuosa", fam:"Lycosidae", diff:3, hu:true, fact:"Hazánk egyik legnagyobb pókja, függőleges járatokat ás a földbe. Az anya a hátán cipeli a kicsinyeit!"},
+{n:"Tarka rablópille", l:"Libelloides macaronius", fam:"Ascalaphidae", diff:3, hu:true, fact:"Se nem lepke, se nem szitakötő! Recésszárnyú rovar, amely csak napsütésben repül – borúban azonnal leszáll."},
+{n:"Fogólábú fátyolka", l:"Mantispa styriaca", fam:"Mantispidae", diff:3, hu:true, fact:"Úgy néz ki, mintha egy imádkozó sáska és egy fátyolka keveréke lenne – pedig egyikkel sem rokon közelről!"},
+{n:"Díszes légivadász", l:"Coenagrion ornatum", fam:"Coenagrionidae", diff:3, hu:true, fact:"Ez az apró kék szitakötő csak tiszta vizű patakok mellett él – ahol megtalálod, ott egészséges a természet!"},
+{n:"Ausztrál óriás botsáska", l:"Extatosoma tiaratum", fam:"Phasmatidae", diff:3, hu:false, wiki:"Extatosoma tiaratum", fact:"Tüskés teste száraz levélnek álcázza! Ha megijed, skorpió módjára felgörbíti a potrohát, hogy elijessze a támadót."},
+{n:"Vándorló levél", l:"Phyllium giganteum", fam:"Phylliidae", diff:3, hu:false, wiki:"Phyllium giganteum", fact:"Tökéletesen úgy néz ki, mint egy levél – még 'rágásnyomok' és erezet is van a testén! Járás közben ringatózik, mint a szélfújta lomb."},
+{n:"Orchidea manó", l:"Hymenopus coronatus", fam:"Hymenopodidae", diff:3, hu:false, wiki:"Hymenopus coronatus", fact:"Úgy néz ki, mint egy orchideavirág! A rovarok beszállnak hozzá 'nektárt inni' – és ő megeszi őket."},
+{n:"Titánbogár", l:"Titanus giganteus", fam:"Cerambycidae", diff:3, hu:false, wiki:"Titanus giganteus", fact:"A világ legnagyobb bogara: 17 cm! Az állkapcsa olyan erős, hogy kettéroppant egy ceruzát."},
+{n:"Lámpáshordozó kabóca", l:"Fulgora laternaria", fam:"Fulgoridae", diff:3, hu:false, wiki:"Fulgora laternaria", fact:"A feje úgy néz ki, mint egy mogyoró vagy egy mini krokodilfej! Régen azt hitték, világít – innen a neve."},
+{n:"Üvegszárnyú lepke", l:"Greta oto", fam:"Nymphalidae", diff:3, hu:false, wiki:"Greta oto", fact:"A szárnya átlátszó, mint az üveg! Így a madarak egyszerűen átnéznek rajta."},
+{n:"Góliátbogár", l:"Goliathus goliatus", fam:"Cetoniidae", diff:3, hu:false, wiki:"Goliathus", fact:"A világ legnehezebb bogara: a lárvája 100 grammot is nyomhat – mint egy egész csokitábla!"},
+{n:"Golyóhangya", l:"Paraponera clavata", fam:"Paraponeridae", diff:3, hu:false, wiki:"Paraponera clavata", fact:"Csípése a világ legfájdalmasabb rovarcsípése – mintha golyó találna el, innen a neve. De nem agresszív, csak ha bántják."},
+{n:"Óriás weta", l:"Deinacrida heteracantha", fam:"Anostostomatidae", diff:3, hu:false, wiki:"Deinacrida", fact:"Új-Zéland óriás 'tücske' akár 70 grammot nyomhat – nehezebb, mint egy veréb! Több millió éve szinte változatlan."},
+{n:"Mézeshangya", l:"Myrmecocystus mexicanus", fam:"Formicidae", diff:3, hu:false, wiki:"Mézeshangya", fact:"Egyes dolgozók élő 'mézeshordóvá' válnak: a potrohuk akkorára dagad a nektártól, mint egy szőlőszem!"},
+{n:"Pávaszemes sáska helyett skip", skip:true},
+{n:"Tarantulasólyom-darázs", l:"Pepsis grossa", fam:"Pompilidae", diff:3, hu:false, wiki:"Pepsis", fact:"Ez a hatalmas darázs madárpókokra vadászik – pedig azok sokkal nagyobbak nála! Csípése a 2. legfájdalmasabb a világon."},
+{n:"Góliát madárpók", l:"Theraphosa blondi", fam:"Theraphosidae", diff:3, hu:false, wiki:"Theraphosa blondi", fact:"A világ legnagyobb pókja: lábfesztávja 30 cm, mint egy tányér! Hangos sziszegéssel védekezik."},
+{n:"Vöröstérdű madárpók", l:"Brachypelma hamorii", fam:"Theraphosidae", diff:2, hu:false, wiki:"Brachypelma hamorii", fact:"Mexikó gyönyörű, narancs 'térdű' madárpókja akár 30 évig is élhet! Védekezésként csípős szőrszálakat rúg a támadó felé."},
+{n:"Elefántbogár", l:"Megasoma elephas", fam:"Dynastidae", diff:3, hu:false, wiki:"Megasoma elephas", fact:"Testét finom bársonyos 'szőr' borítja, a hímeknek pedig hatalmas szarvuk van – akár 13 cm-esre is megnő!"},
+{n:"Alexandra-királynő pillangó", l:"Ornithoptera alexandrae", fam:"Papilionidae", diff:3, hu:false, wiki:"Ornithoptera alexandrae", img:"https://upload.wikimedia.org/wikipedia/commons/5/59/Ornithoptera_alexandrae.png", fact:"A világ legnagyobb nappali lepkéje: a nőstény szárnyfesztávja 28 cm – nagyobb, mint sok madár! Csak Pápua Új-Guineában él."},
+{n:"Luna lepke", l:"Actias luna", fam:"Saturniidae", diff:2, hu:false, wiki:"Actias luna", fact:"Halványzöld, holdfényszínű szárnyain hosszú 'farkincák' vannak, amik összezavarják a denevérek radarját!"},
+{n:"Pompás ékszerbogár", l:"Chrysochroa fulgidissima", fam:"Buprestidae", diff:3, hu:false, wiki:"Chrysochroa fulgidissima", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Chrysochroa_Fulgidissima_%28Tamamushi%29_In_Hand.PNG/960px-Chrysochroa_Fulgidissima_%28Tamamushi%29_In_Hand.PNG", fact:"Japánban 'tamamusi' a neve, és olyan gyönyörűen csillog, hogy régen ékszereket és műtárgyakat díszítettek a szárnyfedőivel."},
+{n:"Harlekin cincér", l:"Acrocinus longimanus", fam:"Cerambycidae", diff:3, hu:false, wiki:"Acrocinus longimanus", fact:"A hímek elülső lábai hosszabbak, mint az egész testük! Mintázata olyan, mintha egy festő pingálta volna."},
+{n:"Óriás vízipoloska", l:"Lethocerus americanus", fam:"Belostomatidae", diff:3, hu:false, wiki:"Lethocerus", fact:"Akár halakat és békákat is zsákmányol! A papa-poloska a hátán cipeli a petéket, amíg ki nem kelnek."},
+{n:"Pávaszemes ugrópók", l:"Maratus volans", fam:"Salticidae", diff:2, hu:false, wiki:"Maratus volans", fact:"Ez az aprócska ausztrál pók táncol! A hím színpompás 'legyezőjét' felemelve riszálja magát – mint egy mini páva."},
+{n:"Bagolylepke", l:"Caligo memnon", fam:"Nymphalidae", diff:2, hu:false, wiki:"Caligo memnon", fact:"Szárnya alján hatalmas 'bagolyszem' minta van – a ragadozók azt hiszik, egy bagoly mered rájuk!"},
+{n:"Madagaszkári bütykös csótány", l:"Gromphadorhina portentosa", fam:"Blaberidae", diff:2, hu:false, wiki:"Madagaszkári bütykös csótány", fact:"Hangosan sziszeg, ha megijed – a levegőt préseli ki a testén lévő lyukakon! Sok helyen háziállatként tartják."},
+{n:"Szellem manó", l:"Phyllocrania paradoxa", fam:"Empusidae", diff:3, hu:false, wiki:"Phyllocrania paradoxa", fact:"Úgy néz ki, mint egy elszáradt, görbe levél – még a feje is levél alakú! Ha szél fúj, ringatózik, hogy tökéletes legyen az álca."},
+
+// ---- ÚJ EGZOTIKUS FAJOK (kifejezetten nem hazaiak) ----
+{n:"Ördögvirág-manó", l:"Idolomantis diabolica", fam:"Toxoderidae", diff:3, hu:false, wiki:"Idolomantis diabolica", img:"https://commons.wikimedia.org/wiki/Special:FilePath/Idolomantis%20diabolica-subadult%20female.JPG?width=900", fact:"Az egyik legnagyobb virágutánzó manó Afrikából! Ha megijed, kitárja élénk színű lábait, mint egy ijesztő virág."},
+{n:"Tüskés virágmanó", l:"Pseudocreobotra wahlbergii", fam:"Hymenopodidae", diff:3, hu:false, wiki:"Pseudocreobotra wahlbergii", fact:"A szárnyán hatalmas spirál-minta van, mint egy '6-os szám' vagy egy célkereszt – ezzel ijeszti el a támadókat!"},
+{n:"Hegedűmanó", l:"Gongylus gongylodes", fam:"Empusidae", diff:3, hu:false, wiki:"Gongylus gongylodes", img:"https://commons.wikimedia.org/wiki/Special:FilePath/Gongylus%20gongylodes%20-%20Violin%20mantis%20at%20Kakkengad%20(1).jpg?width=900", fact:"Vékony teste száraz levélre és gallyra hasonlít, a fején pedig egy vitorla-szerű bóbita ül. Indiában a szúnyogok ellen is tartják!"},
+{n:"Maláj dzsungelnimfa", l:"Heteropteryx dilatata", fam:"Heteropterygidae", diff:3, hu:false, wiki:"Heteropteryx dilatata", fact:"A nőstény élénkzöld és tüskés – az egyik legnehezebb botsáska a világon! Ha bántják, hangosan sziszeg a szárnyaival."},
+{n:"Madagaszkári holdlepke", l:"Argema mittrei", fam:"Saturniidae", diff:3, hu:false, wiki:"Argema mittrei", fact:"A világ egyik leghosszabb farkú lepkéje: aranysárga szárnyán 15 cm-es 'szalagok' lengenek. Felnőttként nincs is szája, nem eszik!"},
+{n:"Ulysses-pillangó", l:"Papilio ulysses", fam:"Papilionidae", diff:2, hu:false, wiki:"Papilio ulysses", fact:"Elektromos kék szárnya messziről villan – Ausztráliában a hímek néha egy kék autó felé is repülnek, mert társnak hiszik!"},
+{n:"Vörös csipkéslepke", l:"Cethosia biblis", fam:"Nymphalidae", diff:3, hu:false, wiki:"Cethosia biblis", fact:"Szárnyának szélén finom, csipkeszerű fekete-fehér minta fut. Hernyója mérgező növényt eszik, ezért neki magának is rossz íze van!"},
+{n:"Ékszerbogár (Chrysina)", l:"Chrysina resplendens", fam:"Rutelidae", diff:3, hu:false, wiki:"Chrysina resplendens", fact:"Úgy ragyog, mint egy folyékony arany csepp – szinte tükörként veri vissza a fényt! Közép-Amerika hegyi erdeiben él."},
+{n:"Szivárványos ganajtúró", l:"Phanaeus vindex", fam:"Scarabaeidae", diff:3, hu:false, wiki:"Phanaeus vindex", fact:"Fémes zöld-vörös páncélja akár egy ékszer, a hímnek pedig orrszarvú-szerű szarva van. Trágyát görget – ő az erdő takarítója!"},
+{n:"Hegedűbogár", l:"Mormolyce phyllodes", fam:"Carabidae", diff:3, hu:false, wiki:"Mormolyce phyllodes", fact:"Lapos teste pontosan úgy néz ki, mint egy hegedű! Olyan vékony, hogy befér a kéreg és a fagomba rétegei közé vadászni."},
+{n:"Óriás állkapcsú cincér", l:"Macrodontia cervicornis", fam:"Cerambycidae", diff:3, hu:false, wiki:"Macrodontia cervicornis", fact:"Az egyik leghosszabb bogár a világon: 17 cm! Hatalmas, fűrészes rágói olyanok, mint egy szarvas agancsa."},
+{n:"Kék ormányosbogár", l:"Eupholus schoenherri", fam:"Curculionidae", diff:3, hu:false, wiki:"Eupholus", fact:"Égszínkék csíkjai nem festékből vannak: apró pikkelyek törik meg a fényt. Új-Guinea esőerdeiben él, hosszú 'ormánnyal'."},
+{n:"Kék ékszer-madárpók", l:"Poecilotheria metallica", fam:"Theraphosidae", diff:3, hu:false, wiki:"Poecilotheria metallica", fact:"Ragyogó kobaltkék színe lélegzetelállító! A világon egyetlen apró indiai erdőfoltban él, ezért nagyon ritka és védett."},
+{n:"Trilobita-bogár", l:"Platerodrilus", fam:"Lycidae", diff:3, hu:false, wiki:"Trilobite beetle", fact:"A nőstény egész életében lárvának néz ki – pont mint egy 500 millió éve élt trilobita! A hímek viszont apró, hétköznapi bogarak."},
+{n:"Neptunusz-bogár", l:"Dynastes neptunus", fam:"Dynastidae", diff:3, hu:false, wiki:"Dynastes neptunus", fact:"A hímnek három hosszú, hátrafelé ívelő szarva van, mint Neptunusz isten szigonya. Dél-Amerika hegyeiben él."},
+{n:"Óriás termesz", l:"Macrotermes bellicosus", fam:"Termitidae", diff:3, hu:false, wiki:"Macrotermes bellicosus", fact:"Egészen apró rovar, mégis akár 9 méter magas 'tornyot' épít sárból – emberhez képest ez kétszer akkora, mint a legmagasabb felhőkarcoló!"},
+{n:"Orchidea-méh", l:"Euglossa dilemma", fam:"Apidae", diff:3, hu:false, wiki:"Euglossa dilemma", fact:"Smaragdzölden csillog, mint egy repülő ékszer! A hímek orchideák illatát gyűjtik a lábukba, hogy elbűvöljék a nőstényeket."},
+{n:"Helikopter-szitakötő", l:"Megaloprepus caerulatus", fam:"Pseudostigmatidae", diff:3, hu:false, wiki:"Megaloprepus caerulatus", fact:"A világ legnagyobb szárnyfesztávú szitakötője – 19 cm! Lassan lebeg az esőerdőben, és pókokat kap ki a hálójukból."},
+{n:"Tüskés pókhátú pók", l:"Gasteracantha cancriformis", fam:"Araneidae", diff:2, hu:false, wiki:"Gasteracantha cancriformis", fact:"A hátán hat hegyes tüske mered, és élénk színű, mint egy mini koronázott rák. Hálóját apró selyemcsomókkal díszíti!"},
+{n:"Pávaszemes bagolylepke", l:"Automeris io", fam:"Saturniidae", diff:2, hu:false, wiki:"Automeris io", fact:"Hirtelen kitárja szárnyát, és két hatalmas 'szem' villan elő – a madár megijed és elrepül! Hernyójának tüskéi is csípnek."},
+
+{n:"Bíboros csőröslégy helyett skip", skip:true},
+];
+
+const POOL = INSECTS.filter(i => !i.skip);
+
+/* ============ HANGOK (Web Audio, szintetizált) ============ */
+let audioCtx = null, muted = false;
+function ctx(){ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function toggleMute(){ muted = !muted; document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊'; }
+
+function playTone(freq, dur, type='sine', vol=0.15, when=0){
+  if(muted) return;
+  const c = ctx(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime + when);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + when + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(c.currentTime + when); o.stop(c.currentTime + when + dur);
+}
+
+function playInsectSound(kind){
+  if(muted) return;
+  const c = ctx();
+  if(kind === 'cricket' || kind === 'molecricket'){
+    const base = kind === 'cricket' ? 4200 : 1600;
+    for(let burst = 0; burst < 3; burst++){
+      for(let i = 0; i < 8; i++){
+        playTone(base + Math.random()*200, 0.02, 'sine', 0.12, burst*0.45 + i*0.03);
+      }
+    }
+  } else if(kind === 'bee' || kind === 'wasp'){
+    const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = kind==='bee' ? 220 : 150;
+    lfo.frequency.value = 25; lg.gain.value = 30;
+    lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.08, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 1.4);
+    o.connect(g); g.connect(c.destination);
+    o.start(); lfo.start(); o.stop(c.currentTime+1.4); lfo.stop(c.currentTime+1.4);
+  } else if(kind === 'mosquito'){
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(550, c.currentTime);
+    o.frequency.linearRampToValueAtTime(700, c.currentTime + 0.6);
+    o.frequency.linearRampToValueAtTime(580, c.currentTime + 1.2);
+    g.gain.setValueAtTime(0.1, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 1.3);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + 1.3);
+  } else if(kind === 'cicada'){
+    for(let i = 0; i < 40; i++){
+      playTone(3800 + Math.random()*600, 0.025, 'square', 0.05, i*0.035);
+    }
+  }
+}
+function playCorrect(){ [523,659,784,1047].forEach((f,i)=>playTone(f,0.25,'sine',0.18,i*0.09)); }
+function playWrong(){ playTone(200,0.3,'sawtooth',0.1); playTone(150,0.4,'sawtooth',0.1,0.15); }
+function playFanfare(){ [523,523,659,784,1047,784,1047].forEach((f,i)=>playTone(f,0.3,'triangle',0.18,i*0.14)); }
+
+/* ============ KÉPEK ============ */
+const imgCache = {};
+// lokális kép útvonala a latin név alapján (lásd images/ mappa + image_manifest.json)
+const PNG_LOCAL = new Set(['Ornithoptera alexandrae','Chrysochroa fulgidissima']);
+function localImage(insect){
+  const slug = insect.l.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  return 'images/' + slug + (PNG_LOCAL.has(insect.l) ? '.png' : '.jpg');
+}
+// rajzokat, illusztrációkat kiszűrjük – csak valódi fotók kellenek
+function looksLikeDrawing(url){
+  return /\.(svg|gif|png)(\?|$)/i.test(url) ||
+         /illustration|drawing|zeichnung|iconographia|lithograph|plate_|familjebok|reitter|calwer|jacobson|brehm|drury|donovan|senckenberg|tierleben|naturforschenden/i.test(url);
+}
+async function fetchImage(insect){
+  const key = insect.l;
+  if(insect.img) return insect.img;
+  if(imgCache[key]) return imgCache[key];
+  const tryFetch = async (lang, title) => {
+    const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+    if(!r.ok) throw 0;
+    const j = await r.json();
+    const url = (j.originalimage && j.originalimage.source) || (j.thumbnail && j.thumbnail.source);
+    if(!url || looksLikeDrawing(url)) throw 0;
+    return url;
+  };
+  const candidates = [
+    ['hu', insect.wiki || insect.n],
+    ['hu', insect.l],
+    ['en', insect.l],
+  ];
+  for(const [lang, title] of candidates){
+    try{
+      const url = await tryFetch(lang, title);
+      imgCache[key] = url;
+      return url;
+    }catch(e){}
+  }
+  return null;
+}
+
+/* ============ JÁTÉK LOGIKA ============ */
+let questions = [], current = 0, score = 0, results = [];
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function pick(arr, n){ return shuffle([...arr]).slice(0, n); }
+
+function buildQuiz(mode){
+  const pool = mode === 'hu' ? POOL.filter(i=>i.hu) : POOL;
+  const easy = pick(pool.filter(i=>i.diff===1), 3);
+  const med  = pick(pool.filter(i=>i.diff===2), 4);
+  const hard = pick(pool.filter(i=>i.diff===3), 3);
+  return [...easy, ...med, ...hard].map(correct => {
+    // Rossz válaszok: más családból, egymástól is különböző családokból
+    const usedFams = new Set([correct.fam]);
+    const distractors = [];
+    const candidates = shuffle(POOL.filter(i => i !== correct));
+    // először azonos nehézségűek közül próbálunk
+    for(const byDiff of [candidates.filter(i=>i.diff===correct.diff), candidates]){
+      for(const c of byDiff){
+        if(distractors.length >= 3) break;
+        if(usedFams.has(c.fam)) continue;
+        if(distractors.some(d => d.n === c.n) ) continue;
+        distractors.push(c); usedFams.add(c.fam);
+      }
+      if(distractors.length >= 3) break;
+    }
+    return { correct, options: shuffle([correct, ...distractors.slice(0,3)]) };
+  });
+}
+
+function startGame(mode){
+  questions = buildQuiz(mode);
+  current = 0; score = 0; results = [];
+  document.getElementById('startCard').classList.add('hidden');
+  document.getElementById('quizCard').classList.remove('hidden');
+  // haladás sáv
+  const prog = document.getElementById('progress');
+  prog.innerHTML = questions.map(()=>'<div></div>').join('');
+  showQuestion();
+  // következő kép előtöltése
+  preload(1);
+}
+
+function preload(idx){ if(idx < questions.length){ const p = new Image(); p.src = localImage(questions[idx].correct); } }
+
+async function showQuestion(){
+  const q = questions[current];
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('qnum').textContent = `${current+1}. kérdés / ${questions.length}` +
+    (q.correct.diff === 3 ? ' 🌶️ nehéz!' : q.correct.diff === 2 ? ' ⭐ közepes' : '');
+  // haladás
+  [...document.getElementById('progress').children].forEach((d,i)=>{
+    d.className = i < current ? (results[i] ? 'done-good' : 'done-bad') : (i === current ? 'current' : '');
+  });
+  // válaszok
+  const ansBox = document.getElementById('answers');
+  ansBox.innerHTML = '';
+  q.options.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'ans';
+    b.textContent = opt.n;
+    b.onclick = () => answer(opt, b);
+    ansBox.appendChild(b);
+  });
+  // kép – először lokálisan, ha nincs, hálózati tartalék
+  const box = document.getElementById('imgbox');
+  box.innerHTML = '<div class="spinner"></div>';
+  const img = new Image();
+  img.alt = 'rovar';
+  img.onload = () => { if(questions[current] === q){ box.innerHTML = ''; box.appendChild(img); } };
+  img.onerror = async () => {
+    const url = await fetchImage(q.correct);
+    if(questions[current] !== q) return;
+    if(url){ const f = new Image(); f.alt='rovar'; f.onload=()=>{ if(questions[current]===q){ box.innerHTML=''; box.appendChild(f); } }; f.onerror=()=>{ box.innerHTML='<div style="font-size:5rem">🐛</div>'; }; f.src = url; }
+    else box.innerHTML = '<div style="font-size:5rem">🐛</div>';
+  };
+  img.src = localImage(q.correct);
+  preload(current + 1);
+}
+
+function answer(chosen, btn){
+  const q = questions[current];
+  const good = chosen === q.correct;
+  results[current] = good;
+  if(good) score++;
+  // gombok lezárása + színezés
+  [...document.getElementById('answers').children].forEach(b => {
+    b.disabled = true;
+    if(b.textContent === q.correct.n) b.classList.add('correct');
+    else if(b === btn) b.classList.add('wrong');
+    else b.classList.add('faded');
+  });
+  if(good){ playCorrect(); confettiBurst(40); }
+  else playWrong();
+  if(q.correct.sound) setTimeout(()=>playInsectSound(q.correct.sound), 700);
+
+  const cheers = ['🎉 Szuper!','⭐ Ügyes vagy!','🏆 Telitalálat!','💚 Nagyszerű!','🌟 Zseniális!'];
+  const oops = ['😅 Majdnem!','🤔 Nem baj, most már tudod!','💪 A következő sikerülni fog!','🐾 Trükkös volt!'];
+  const fb = document.getElementById('feedback');
+  fb.innerHTML = `
+    <div class="feedback ${good?'good':'bad'}">
+      <div class="fb-title">${good ? cheers[Math.floor(Math.random()*cheers.length)] : oops[Math.floor(Math.random()*oops.length)] + ' Ez egy ' + q.correct.n.toLowerCase() + '.'}</div>
+      <div class="latin">${q.correct.l}</div>
+      <p style="margin-top:8px;">💡 ${q.correct.fact}</p>
+      ${q.correct.sound ? '<p class="soundnote">🔊 Hallgasd csak, így szól!</p>' : ''}
+      <button class="nextbtn" onclick="next()">${current+1 < questions.length ? 'Következő ➜' : 'Eredmény 🏁'}</button>
+    </div>`;
+  fb.querySelector('.nextbtn').focus();
+}
+
+function next(){
+  current++;
+  if(current < questions.length) showQuestion();
+  else showEnd();
+}
+
+function showEnd(){
+  document.getElementById('quizCard').classList.add('hidden');
+  document.getElementById('endCard').classList.remove('hidden');
+  const e = document.getElementById('endEmoji'), t = document.getElementById('endTitle'),
+        s = document.getElementById('endScore'), m = document.getElementById('endMsg');
+  s.textContent = `${score} / ${questions.length}`;
+  if(score === 10){
+    e.textContent = '👑'; t.textContent = 'Rovarkirály vagy!';
+    m.textContent = 'Hibátlan! Egy igazi rovarszakértő született! 🐞🦋🦗';
+    playFanfare(); confettiBurst(200); setTimeout(()=>confettiBurst(150), 800); setTimeout(()=>confettiBurst(150), 1600);
+  } else if(score > 5){
+    e.textContent = '🏆'; t.textContent = 'Fantasztikus!';
+    m.textContent = 'Nagyon ügyes voltál, igazi rovarbarát vagy! 🎉';
+    playFanfare(); confettiBurst(150); setTimeout(()=>confettiBurst(100), 700);
+  } else if(score >= 3){
+    e.textContent = '🌱'; t.textContent = 'Jó úton jársz!';
+    m.textContent = 'Minden játékkal többet tudsz majd – próbáld újra, menni fog! 💪';
+  } else {
+    e.textContent = '🐛'; t.textContent = 'Sebaj!';
+    m.textContent = 'A rovarok világa tele van meglepetéssel – minél többet játszol, annál többet ismersz fel! Hajrá! 🌈';
+  }
+}
+
+/* ============ KONFETTI ============ */
+const cvs = document.getElementById('confetti'), cctx = cvs.getContext('2d');
+let particles = [], animating = false;
+function resizeCvs(){ cvs.width = innerWidth; cvs.height = innerHeight; }
+addEventListener('resize', resizeCvs); resizeCvs();
+const COLORS = ['#ff9f1c','#9b5de5','#4caf50','#38b6ff','#e63946','#ffd60a'];
+function confettiBurst(n){
+  for(let i=0;i<n;i++){
+    particles.push({
+      x: innerWidth/2 + (Math.random()-0.5)*200,
+      y: innerHeight*0.35,
+      vx: (Math.random()-0.5)*12,
+      vy: -Math.random()*10 - 3,
+      r: Math.random()*6+3,
+      c: COLORS[Math.floor(Math.random()*COLORS.length)],
+      rot: Math.random()*Math.PI, vr:(Math.random()-0.5)*0.3,
+      life: 90 + Math.random()*40
+    });
+  }
+  if(!animating){ animating = true; tick(); }
+}
+/* ============ HÁTTÉR ROVAROK ============ */
+(function scatterBugs(){
+  const EMOJI = ['🐞','🦋','🐝','🐛','🦗','🐜','🕷️','🪲','🪰','🦟','🌸','🍀'];
+  const n = Math.min(14, Math.floor(innerWidth / 90));
+  for(let i = 0; i < n; i++){
+    const s = document.createElement('div');
+    s.className = 'bug';
+    s.textContent = EMOJI[i % EMOJI.length];
+    s.style.fontSize = (24 + Math.random()*36) + 'px';
+    s.style.left = Math.random()*94 + 'vw';
+    s.style.top = Math.random()*92 + 'vh';
+    s.style.animationDuration = (4 + Math.random()*5) + 's';
+    s.style.animationDelay = (-Math.random()*5) + 's';
+    document.body.appendChild(s);
+  }
+})();
+
+function tick(){
+  cctx.clearRect(0,0,cvs.width,cvs.height);
+  particles = particles.filter(p => p.life-- > 0);
+  for(const p of particles){
+    p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.rot += p.vr;
+    cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.rot);
+    cctx.fillStyle = p.c; cctx.globalAlpha = Math.min(1, p.life/30);
+    cctx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+    cctx.restore();
+  }
+  if(particles.length) requestAnimationFrame(tick);
+  else animating = false;
+}
+</script>
+</body>
+</html>
